@@ -1,4 +1,4 @@
-import type { computeHash, Argon2idParams } from "./lib/setup";
+import type { computeHash, Argon2idParams, Argon2idAsyncParams, Argon2idSetupOptions } from "./lib/setup";
 
 /**
  * Setup an `argon2id` instance, by loading the Wasm module that is used under the hood. The SIMD version is used as long as the platform supports it.
@@ -8,6 +8,6 @@ import type { computeHash, Argon2idParams } from "./lib/setup";
  * and some of them require considerably more memory than the rest.
  * @returns argon2id function
  */
-export function loadWasm(): Promise<computeHash>;
+export function loadWasm(options?: Argon2idSetupOptions): Promise<computeHash>;
 export default loadWasm;
-export type { Argon2idParams, computeHash };
+export type { Argon2idParams, computeHash, Argon2idAsyncParams, Argon2idSetupOptions };

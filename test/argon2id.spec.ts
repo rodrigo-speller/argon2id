@@ -1,6 +1,6 @@
 import { expect } from 'chai';
 import { isNode, hexToUint8Array, uint8ArrayToHex } from './helpers/utils.js';
-import type { computeHash } from '../index';
+import type { computeHash, computeHashAsync } from '../index';
 
 describe('argon2id tests', () => {
   let argon2id: computeHash;
@@ -9,8 +9,7 @@ describe('argon2id tests', () => {
     // Node tests do not use a bundler, so we need an alternative entry-point
     // @ts-ignore
     const { default: loadWasm } = isNode ? await import(/* webpackIgnore: true */ './helpers/node-loader.ts') : await import('../index.js');
-    argon2id = await loadWasm();
-
+    argon2id = await loadWasm({ async: { yieldResolution: 64 } });
   });
 
   it('Test vector, 3 passes', function () {
@@ -23,6 +22,7 @@ describe('argon2id tests', () => {
       ad: hexToUint8Array('040404040404040404040404'),
       tagLength: 32
     });
+    expect(tagT3).to.be.instanceOf(Uint8Array);
     expect(uint8ArrayToHex(tagT3)).to.equal(expected);
   });
 
@@ -61,6 +61,60 @@ describe('argon2id tests', () => {
     });
 
     expect(uint8ArrayToHex(tag)).to.equal(expected);
+  });
+
+  it('Async test vector, 3 passes', async function () {
+    const expected = '0d640df58d78766c08c037a34a8b53c9d01ef0452d75b65eb52520e96b01e659';
+    const tagT3 = await argon2id({
+      async: true,
+      password: hexToUint8Array('0101010101010101010101010101010101010101010101010101010101010101'),
+      salt: hexToUint8Array('02020202020202020202020202020202'),
+      passes: 3, memorySize:32, parallelism: 4,
+      secret: hexToUint8Array('0303030303030303'),
+      ad: hexToUint8Array('040404040404040404040404'),
+      tagLength: 32
+    });
+    expect(uint8ArrayToHex(tagT3)).to.equal(expected);
+  });
+
+  it('Async method yields back to the event loop', async function () {
+    this.timeout(10000);
+    let ticks = 0;
+    let completed = false;
+
+    let timerPromise: Promise<void> | null = null;
+    const tick = (resolve: () => void) => {
+      setTimeout(() => {
+        ticks++;
+        resolve();
+
+        if (!completed) {
+          timerPromise = new Promise<void>(tick);
+        }
+      }, 0);
+
+    };
+
+    timerPromise = new Promise<void>(tick);
+
+    const hashPromise = argon2id({
+      async: { yieldResolution: 1024 },
+      password: hexToUint8Array('0101010101010101010101010101010101010101010101010101010101010101'),
+      salt: hexToUint8Array('0202020202020202020202020202020202020202020202020202020202020202'),
+      passes: 2, memorySize: Math.pow(2, 15), parallelism: 4, tagLength: 32,
+    });
+
+    expect(hashPromise).to.be.a('promise');
+
+    const asyncTag = await hashPromise;
+    completed = true;
+
+    expect(ticks).to.be.greaterThan(0);
+    expect(asyncTag.length).to.equal(32);
+
+    await timerPromise;
+
+    expect(ticks).to.be.equal(64);
   });
 })
 

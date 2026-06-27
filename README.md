@@ -60,6 +60,26 @@ const argon2id = await setupWasm(
 
 Using the same principle, for browsers you can use bundlers with simple base-64 file loaders. 
 
+### Async usage
+
+If you need a Promise-based and non-blocking method, you can pass the `async: true` option to `argon2id`:
+
+```js
+import loadArgon2idWasm from 'argon2id';
+
+const argon2id = await loadArgon2idWasm();
+const hash = await argon2id({
+  async: true,
+  password: new Uint8Array(...),
+  salt: crypto.getRandomValues(new Uint8Array(32)),
+  parallelism: 4,
+  passes: 3,
+  memorySize: 2**16,
+});
+```
+
+The resolution of the yielding frequency can be controlled by passing the `async.yieldResolution` option to `argon2id` or to `loadArgon2idWasm` (default is 2048). The `async` option can be passed as `true` or as an object with async options, e.g. `{ async: { yieldResolution: 1024 } }`. The `yieldResolution` option of `loadArgon2idWasm` will be used as default for all calls to `argon2id`, unless overridden by the `yieldResolution` option of `argon2id`.
+
 ## Compiling
 
 **The npm package already includes the compiled binaries.**<br>
