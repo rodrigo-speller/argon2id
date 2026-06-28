@@ -1,6 +1,6 @@
 import { expect } from 'chai';
 import { isNode, hexToUint8Array, uint8ArrayToHex } from './helpers/utils.js';
-import type { computeHash, computeHashAsync } from '../index';
+import type { computeHash } from '../index';
 
 describe('argon2id tests', () => {
   let argon2id: computeHash;
