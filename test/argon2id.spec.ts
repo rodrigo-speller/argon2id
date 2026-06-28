@@ -116,6 +116,29 @@ describe('argon2id tests', () => {
 
     expect(ticks).to.be.equal(64);
   });
+
+  it('Async test vector, abort', async function () {
+    const abortController = new AbortController();
+
+    setTimeout(() => {
+      abortController.abort();
+    }, 10)
+
+    let error;
+    try {
+      await argon2id({
+        async: { abortSignal: abortController.signal },
+        password: hexToUint8Array('0101010101010101010101010101010101010101010101010101010101010101'),
+        salt: hexToUint8Array('02020202020202020202020202020202'),
+        passes: 2, memorySize: Math.pow(2, 15), parallelism: 4, tagLength: 32,
+      });
+    }
+    catch (e) {
+      error = e;
+    }
+
+    expect(error).to.equal(abortController.signal.reason);
+  });
 })
 
 

@@ -17,6 +17,8 @@ export interface Argon2idParams {
 
 export interface Argon2idAsyncParams extends Argon2idParams {
   async: true | {
+    /** AbortSignal to cancel the computation */
+    abortSignal?: AbortSignal,
     /** Number of iterations after which the function yields control to the event loop */
     yieldResolution?: number
   }
